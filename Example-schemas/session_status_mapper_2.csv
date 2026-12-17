@@ -1,0 +1,60 @@
+S.No,Scenarios,Invoice shown?,Last Action flows,Order Status,Session Status,Payment Status,Comments,Example schemas to be referred,Refund Timelines ( All refunds should reach customer account in 7 days)
+1,Payment --> User went till the UPI PIN page but didn't complete the payment,Not Applicable,on_status / on_init,Created,NA,Initiated,Respective error code regarding user drop should be sent in the error tag as given by the PG.,,
+2,Payment done but order not confirmed,Not Applicable,on_status,Pending,NA,"Pending ->
+
+Refund Initiated > Refunded",Respective error code with regard to the payment pending cause should be sent in the error tag as given by the PG.,,
+3,"Payment failure arising due to UPI, bank, or PG issues",Not Applicable,on_status,Pending,NA,Failed,Respective Error code regarding payment failure should be sent in error tag as given by PG,,
+4,"Termination from charger/Vehicle while charging (Due to EV disconnect and car is rejecting the charging)
+
+A. Charger is rejecting like Utility disconnection/voltage drop etc.
+
+B. Car is rejecting
+
+C. If charging is deliberately stopped as set on CMS to avoid over charging then - ",Invoice should be shown ,on_update (Interruption),"Completed(on Update)
+Completed(on status)
+","A. Charger is rejecting like Utility disconnection/voltage drop etc.
+Interrupted(on Update)
+Interrupted(on status)
+
+B. Car is rejecting (If Battery is 100% Charged)
+Completed(on Update)
+Completed(on status)
+
+C. If charging is deliberately stopped as set on CMS to avoid over charging then - 
+
+Completed(on Update)
+Completed(on status)","Completed(on Update)
+Refund Initiated > Refunded (on status)",on_status can be used to communicate the refund details.,Refer to Example-schemas/13_on_status/ev-charging-undercharge-refund-on_status.json (Payment Status: Refund initiated → Refunded). Exact spellings and values must follow the respective JSON-LDs in context.,
+5,Rejection/Termination after gun is plugged in and user clicks on start ( Rejection of session due to charger side issue or vehicle side issue) No KWH is dispensed,Up to CPO,on_update  -> on_status ,"Rejected ( on update) ->
+Rejected ( on status)
+
+","Interrupted ( on update) ->
+Interrupted ( on status)","Completed (on update) ->
+Refund Initiated > Refunded ( on status)",,Refer to Example-schemas/10_on_update/ev-charging-start-on_update-Rejected.json ,
+6,Session cancelled by user ( Cancel sent by User/BAP),Up to CPO,"cancel -> on_cancel
+User Cancel (BAP) -> BPP sends on cancel ",Cancelled,"Null Or Pending (Depending on which stage or api call, session was cancelled)",Refund Initiated > Refunded ,,,"All refunds should reach the customer's account within 7 days, if applicable."
+7,"No Show (Only on_cancel is sent by the BPP as per their policy if the user isn't starting the charge—e.g., after 5 mins from a reserved session booking, as set by CPO policy—then on_cancel should be sent)",Up to CPO,on_cancel,Cancelled,Null Or Pending (Depending on which stage or api call user has moved within screen),Refund Initiated > Refunded ,,,
+8,While a charging session is going on ,Not applicable while session is going on,track (sent only once by BAP) -> On_track (Sent continuously as charging data is updated by BPP),Inprogress,Active,Completed,on_track should have expected payload data as per example schemas,,
+9,User stops from app (Update stop is triggered by user from BAP app) while charging is going on.,Invoice should be shown ,update(Stop) -> on_update (Completed) -> on_status (Refunded),"Completed (on Update)
+Completed(on status)
+","Completed(on Update)
+Completed(on status)","Completed(on Update)
+Refund Initiated > Refunded (on status)","Refund Flow - 
+(If refund is applicable)
+
+on_update(Payment_status - refund_initiated)
+on_status(Payment_status - Refunded)",,
+10,Normal completion (On update(completed) sent by BPP when charging is completed) ,Invoice should be shown ,on_update (Completed) - Is sent by BPP,"Completed(on Update)
+Completed(on status if refund is applicable in case of 95% cutoff)
+","Completed(on Update)
+Completed(on status)","Completed(on Update)
+Refund Initiated > Refunded (on status)","Refund Flow - 
+(If refund is applicable)
+
+on_update(Payment_status - refund_initiated)
+on_status(Payment_status - Refunded)",,
+11,"1. Driver sent stop without CDR values or Waiting for CDR or 
+2. Faulty CDR values are sent ",Invoice should be shown ,,,,,"CPO to reconcile and close the order with applicable statuses within 24 hrs, as per the applicable scenarios above.",,
+12,Meter data unrecoverable,Invoice should be shown ,,,,,"CPO to reconcile and close the order with applicable statuses within 24 hrs, as per the applicable scenarios above.",,
+13,"In case of AC chargers if actual KWH isn't dispensed
+ (Gun isn't properly plugged in) very little amount of KWH is dispensed",No,,,,,"CPOs are requested to reject these sessions in on_update, initiate a refund, and communicate the rejected status instantly (or within 24 hours), as per the rejected scenario flow.",,
